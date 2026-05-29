@@ -1,0 +1,374 @@
+
+code
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SUITLINE</title>
+<script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpClientId=gpkmkw0o8d&submodules=geocoder"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0d0d0d; --surface: #161616; --card: #1e1e1e; --border: #2a2a2a;
+    --accent: #c9a96e; --text: #f0f0f0; --sub: #888; --radius: 14px;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Apple SD Gothic Neo','Noto Sans KR',sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: rgba(13,13,13,.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 20px; font-weight: 700; letter-spacing: 4px; color: var(--accent); }
+  .logo span { color: var(--text); }
+  .header-sub { font-size: 10px; color: var(--sub); letter-spacing: 1px; }
+
+  .hero { padding: 96px 20px 24px; text-align: center; }
+  .hero-tag { font-size: 11px; letter-spacing: 3px; color: var(--accent); margin-bottom: 10px; }
+  .hero-title { font-size: 24px; font-weight: 700; line-height: 1.4; margin-bottom: 6px; }
+  .hero-desc { font-size: 13px; color: var(--sub); margin-bottom: 22px; line-height: 1.6; }
+
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-input { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 50px; padding: 14px 52px 14px 20px; font-size: 15px; color: var(--text); outline: none; transition: border .2s; }
+  .search-input::placeholder { color: var(--sub); }
+  .search-input:focus { border-color: var(--accent); }
+  .search-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: var(--accent); border: none; border-radius: 50px; width: 40px; height: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .search-btn svg { width: 18px; height: 18px; fill: #0d0d0d; }
+
+  .search-filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .search-filters::-webkit-scrollbar { display: none; }
+  .filter-btn { flex-shrink: 0; background: var(--card); border: 1px solid var(--border); color: var(--sub); border-radius: 50px; padding: 7px 14px; font-size: 12px; cursor: pointer; transition: all .2s; }
+  .filter-btn.active, .filter-btn:hover { background: var(--accent); border-color: var(--accent); color: #0d0d0d; font-weight: 600; }
+
+  .map-section { margin: 18px 16px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  .map-header { background: var(--surface); padding: 11px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .map-title { font-size: 13px; color: var(--accent); font-weight: 600; letter-spacing: 1px; }
+  .map-count { font-size: 12px; color: var(--sub); }
+  #naverMap { width: 100%; height: 260px; }
+
+  .stats-row { display: flex; gap: 10px; margin: 0 16px 20px; }
+  .stat-box { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+  .section { padding: 0 16px 12px; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; margin-top: 20px; }
+  .section-title { font-size: 15px; font-weight: 700; }
+  .section-more { font-size: 12px; color: var(--accent); cursor: pointer; }
+
+  .shop-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; transition: border-color .2s; cursor: pointer; }
+  .shop-card:hover, .shop-card.active { border-color: var(--accent); }
+  .shop-card-header { padding: 14px 16px 10px; display: flex; align-items: flex-start; gap: 12px; }
+  .shop-thumb { width: 52px; height: 52px; border-radius: 10px; background: var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .shop-info { flex: 1; }
+  .shop-name { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .shop-region { font-size: 11px; color: var(--accent); font-weight: 600; margin-bottom: 4px; letter-spacing: .5px; }
+  .shop-addr { font-size: 12px; color: var(--sub); line-height: 1.4; }
+  .shop-badge { background: rgba(201,169,110,.12); border: 1px solid rgba(201,169,110,.25); color: var(--accent); font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 50px; white-space: nowrap; }
+  .shop-divider { height: 1px; background: var(--border); margin: 0 16px; }
+  .shop-actions { display: flex; }
+  .shop-action { flex: 1; padding: 11px 8px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 12px; color: var(--sub); cursor: pointer; transition: color .2s; border-right: 1px solid var(--border); text-decoration: none; }
+  .shop-action:last-child { border-right: none; }
+  .shop-action:hover { color: var(--accent); }
+  .shop-action svg { width: 14px; height: 14px; fill: currentColor; }
+
+  .detail-panel { display: none; background: var(--surface); border-top: 1px solid var(--border); padding: 14px 16px; }
+  .detail-panel.open { display: block; }
+  .detail-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .detail-row svg { width: 15px; height: 15px; fill: var(--accent); flex-shrink: 0; }
+  .detail-row a { color: var(--text); text-decoration: none; }
+  .detail-row a:hover { color: var(--accent); }
+  .insta-section { margin-top: 12px; }
+  .insta-title { font-size: 11px; color: var(--sub); letter-spacing: 1px; margin-bottom: 8px; }
+  .insta-feed { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .insta-feed::-webkit-scrollbar { display: none; }
+  .insta-item { flex-shrink: 0; width: 80px; height: 80px; border-radius: 10px; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 26px; cursor: pointer; position: relative; overflow: hidden; }
+  .insta-overlay { position: absolute; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .2s; }
+  .insta-item:hover .insta-overlay { opacity: 1; }
+  .insta-overlay span { font-size: 10px; color: #fff; font-weight: 700; }
+  .insta-tag { display: inline-block; background: rgba(201,169,110,.1); color: var(--accent); font-size: 12px; padding: 4px 10px; border-radius: 50px; text-decoration: none; margin-top: 8px; }
+
+  footer { margin-top: 30px; padding: 24px 20px; border-top: 1px solid var(--border); text-align: center; }
+  .footer-logo { font-size: 16px; font-weight: 700; letter-spacing: 4px; color: var(--accent); margin-bottom: 6px; }
+  .footer-sub { font-size: 11px; color: var(--sub); line-height: 1.6; }
+
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #0d0d0d; font-size: 13px; font-weight: 700; padding: 10px 20px; border-radius: 50px; z-index: 999; opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">SUIT<span>LINE</span></div>
+    <div class="header-sub">KOREA BESPOKE SUIT GUIDE</div>
+  </div>
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+</header>
+
+<div class="hero">
+  <div class="hero-tag">BESPOKE · MADE TO MEASURE · CUSTOM</div>
+  <div class="hero-title">당신만을 위한<br>맞춤정장을 찾아보세요</div>
+  <div class="hero-desc">전국 맞춤정장 매장 정보를 한 곳에서<br>위치, 연락처, 실제 후기까지</div>
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" type="text" placeholder="지역명 또는 주소 입력 (예: 강남, 종로)">
+    <button class="search-btn" onclick="doSearch()">
+      <svg viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>
+    </button>
+  </div>
+  <div class="search-filters">
+    <button class="filter-btn active" onclick="filterRegion(this,'전체')">전체</button>
+    <button class="filter-btn" onclick="filterRegion(this,'서울')">서울</button>
+    <button class="filter-btn" onclick="filterRegion(this,'부산')">부산</button>
+    <button class="filter-btn" onclick="filterRegion(this,'대구')">대구</button>
+    <button class="filter-btn" onclick="filterRegion(this,'인천')">인천</button>
+    <button class="filter-btn" onclick="filterRegion(this,'광주')">광주</button>
+    <button class="filter-btn" onclick="filterRegion(this,'대전')">대전</button>
+    <button class="filter-btn" onclick="filterRegion(this,'경기')">경기</button>
+  </div>
+</div>
+
+<div class="map-section">
+  <div class="map-header">
+    <span class="map-title">📍 지도 보기</span>
+    <span class="map-count" id="mapCount">매장 3곳 표시 중</span>
+  </div>
+  <div id="naverMap"></div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-box"><div class="stat-num">127</div><div class="stat-label">등록 매장</div></div>
+  <div class="stat-box"><div class="stat-num">17</div><div class="stat-label">지역</div></div>
+  <div class="stat-box"><div class="stat-num">4.8★</div><div class="stat-label">평균 평점</div></div>
+</div>
+
+<div class="section">
+  <div class="section-header">
+    <div class="section-title">추천 매장</div>
+    <div class="section-more">전체보기</div>
+  </div>
+
+  <!-- SHOP 1 -->
+  <div class="shop-card" id="card-0" onclick="toggleDetail(0)">
+    <div class="shop-card-header">
+      <div class="shop-thumb">🧵</div>
+      <div class="shop-info">
+        <div class="shop-name">청담 테일러하우스</div>
+        <div class="shop-region">서울 · 강남구</div>
+        <div class="shop-addr">서울특별시 강남구 청담동 123-45</div>
+      </div>
+      <div class="shop-badge">PREMIUM</div>
+    </div>
+    <div class="shop-divider"></div>
+    <div class="shop-actions">
+      <a class="shop-action" href="tel:02-555-1234" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11.5a19.79 19.79 0 01-3.07-8.63A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>전화</a>
+      <a class="shop-action" href="#" onclick="event.stopPropagation();moveMap(0)"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>지도</a>
+      <a class="shop-action" href="https://www.instagram.com/explore/tags/청담테일러하우스" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>인스타</a>
+      <a class="shop-action" href="https://cheongdam-tailor.com" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg>홈피</a>
+    </div>
+    <div class="detail-panel" id="detail-0">
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>서울특별시 강남구 청담동 123-45 (3F)</div>
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11.5a19.79 19.79 0 01-3.07-8.63A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg><a href="tel:02-555-1234">02-555-1234</a></div>
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg><a href="https://cheongdam-tailor.com" target="_blank">cheongdam-tailor.com</a></div>
+      <div class="insta-section">
+        <div class="insta-title">INSTAGRAM · #청담테일러하우스</div>
+        <div class="insta-feed">
+          <div class="insta-item" onclick="openInsta('청담테일러하우스')">👔<div class="insta-overlay"><span>보기</span></div></div>
+          <div class="insta-item" onclick="openInsta('청담테일러하우스')">🪡<div class="insta-overlay"><span>보기</span></div></div>
+          <div class="insta-item" onclick="openInsta('청담테일러하우스')">✂️<div class="insta-overlay"><span>보기</span></div></div>
+        </div>
+        <a class="insta-tag" href="https://www.instagram.com/explore/tags/청담테일러하우스" target="_blank">#청담테일러하우스</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHOP 2 -->
+  <div class="shop-card" id="card-1" onclick="toggleDetail(1)">
+    <div class="shop-card-header">
+      <div class="shop-thumb">✂️</div>
+      <div class="shop-info">
+        <div class="shop-name">종로 맞춤정장</div>
+        <div class="shop-region">서울 · 종로구</div>
+        <div class="shop-addr">서울특별시 종로구 종로 200</div>
+      </div>
+      <div class="shop-badge">CLASSIC</div>
+    </div>
+    <div class="shop-divider"></div>
+    <div class="shop-actions">
+      <a class="shop-action" href="tel:02-722-5678" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11.5a19.79 19.79 0 01-3.07-8.63A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>전화</a>
+      <a class="shop-action" href="#" onclick="event.stopPropagation();moveMap(1)"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>지도</a>
+      <a class="shop-action" href="https://www.instagram.com/explore/tags/종로맞춤정장" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>인스타</a>
+      <a class="shop-action" href="https://jongno-suit.com" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg>홈피</a>
+    </div>
+    <div class="detail-panel" id="detail-1">
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>서울특별시 종로구 종로 200 (2F)</div>
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11.5a19.79 19.79 0 01-3.07-8.63A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg><a href="tel:02-722-5678">02-722-5678</a></div>
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg><a href="https://jongno-suit.com" target="_blank">jongno-suit.com</a></div>
+      <div class="insta-section">
+        <div class="insta-title">INSTAGRAM · #종로맞춤정장</div>
+        <div class="insta-feed">
+          <div class="insta-item" onclick="openInsta('종로맞춤정장')">🧥<div class="insta-overlay"><span>보기</span></div></div>
+          <div class="insta-item" onclick="openInsta('종로맞춤정장')">👔<div class="insta-overlay"><span>보기</span></div></div>
+          <div class="insta-item" onclick="openInsta('종로맞춤정장')">🪡<div class="insta-overlay"><span>보기</span></div></div>
+        </div>
+        <a class="insta-tag" href="https://www.instagram.com/explore/tags/종로맞춤정장" target="_blank">#종로맞춤정장</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHOP 3 -->
+  <div class="shop-card" id="card-2" onclick="toggleDetail(2)">
+    <div class="shop-card-header">
+      <div class="shop-thumb">🎩</div>
+      <div class="shop-info">
+        <div class="shop-name">강남 수트스튜디오</div>
+        <div class="shop-region">서울 · 강남구</div>
+        <div class="shop-addr">서울특별시 강남구 역삼동 456</div>
+      </div>
+      <div class="shop-badge">NEW</div>
+    </div>
+    <div class="shop-divider"></div>
+    <div class="shop-actions">
+      <a class="shop-action" href="tel:02-333-9900" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11.5a19.79 19.79 0 01-3.07-8.63A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>전화</a>
+      <a class="shop-action" href="#" onclick="event.stopPropagation();moveMap(2)"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>지도</a>
+      <a class="shop-action" href="https://www.instagram.com/explore/tags/강남수트스튜디오" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>인스타</a>
+      <a class="shop-action" href="https://gangnam-suit.com" target="_blank" onclick="event.stopPropagation()"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg>홈피</a>
+    </div>
+    <div class="detail-panel" id="detail-2">
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/></svg>서울특별시 강남구 역삼동 456 (1F)</div>
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 11.5a19.79 19.79 0 01-3.07-8.63A2 2 0 012.18 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.15a16 16 0 006.29 6.29l1.42-1.42a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg><a href="tel:02-333-9900">02-333-9900</a></div>
+      <div class="detail-row"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20A10 10 0 0012 2z"/></svg><a href="https://gangnam-suit.com" target="_blank">gangnam-suit.com</a></div>
+      <div class="insta-section">
+        <div class="insta-title">INSTAGRAM · #강남수트스튜디오</div>
+        <div class="insta-feed">
+          <div class="insta-item" onclick="openInsta('강남수트스튜디오')">🎩<div class="insta-overlay"><span>보기</span></div></div>
+          <div class="insta-item" onclick="openInsta('강남수트스튜디오')">👔<div class="insta-overlay"><span>보기</span></div></div>
+          <div class="insta-item" onclick="openInsta('강남수트스튜디오')">✂️<div class="insta-overlay"><span>보기</span></div></div>
+        </div>
+        <a class="insta-tag" href="https://www.instagram.com/explore/tags/강남수트스튜디오" target="_blank">#강남수트스튜디오</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">SUITLINE</div>
+  <div class="footer-sub">전국 맞춤정장 정보 플랫폼<br>매장 등록 문의 · info@suitline.kr</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const shops = [
+  { name:'청담 테일러하우스', lat:37.5267, lng:127.0476 },
+  { name:'종로 맞춤정장',     lat:37.5704, lng:126.9920 },
+  { name:'강남 수트스튜디오', lat:37.5005, lng:127.0374 }
+];
+
+let map, markers = [], infoWindows = [];
+
+function initMap() {
+  map = new naver.maps.Map('naverMap', {
+    center: new naver.maps.LatLng(37.5350, 127.0150),
+    zoom: 12,
+    mapTypeControl: false,
+    zoomControl: true,
+    zoomControlOptions: { position: naver.maps.Position.TOP_RIGHT }
+  });
+
+  shops.forEach((s, i) => {
+    const marker = new naver.maps.Marker({
+      position: new naver.maps.LatLng(s.lat, s.lng),
+      map,
+      title: s.name,
+      icon: {
+        content: `<div style="background:#c9a96e;color:#0d0d0d;font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;white-space:nowrap;box-shadow:0 2px 8px rgba(201,169,110,.5)">📍 ${s.name}</div>`,
+        anchor: new naver.maps.Point(50, 20)
+      }
+    });
+    const iw = new naver.maps.InfoWindow({
+      content: `<div style="padding:8px 12px;font-size:12px;font-weight:600;color:#0d0d0d">${s.name}</div>`,
+      borderColor: '#c9a96e'
+    });
+    naver.maps.Event.addListener(marker, 'click', () => {
+      infoWindows.forEach(w => w.close());
+      iw.open(map, marker);
+      highlightShop(i);
+    });
+    markers.push(marker);
+    infoWindows.push(iw);
+  });
+}
+
+function moveMap(idx) {
+  const s = shops[idx];
+  map.setCenter(new naver.maps.LatLng(s.lat, s.lng));
+  map.setZoom(15);
+  infoWindows.forEach(w => w.close());
+  infoWindows[idx].open(map, markers[idx]);
+  document.querySelector('.map-section').scrollIntoView({ behavior:'smooth' });
+}
+
+function doSearch() {
+  const val = document.getElementById('searchInput').value.trim();
+  if (!val) return;
+  naver.maps.Service.geocode({ query: val + ' 맞춤정장' }, (status, res) => {
+    if (status === naver.maps.Service.Status.OK && res.v2.addresses.length) {
+      const addr = res.v2.addresses[0];
+      const pos = new naver.maps.LatLng(addr.y, addr.x);
+      map.setCenter(pos);
+      map.setZoom(14);
+      new naver.maps.Marker({ position: pos, map,
+        icon: { content: `<div style="background:#fff;color:#c9a96e;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;border:2px solid #c9a96e;box-shadow:0 2px 8px rgba(0,0,0,.2)">🔍 ${val}</div>`, anchor: new naver.maps.Point(50,20) }
+      });
+      document.querySelector('.map-section').scrollIntoView({ behavior:'smooth' });
+      showToast('📍 ' + val + ' 검색 완료!');
+    } else {
+      window.open('https://map.naver.com/v5/search/' + encodeURIComponent(val + ' 맞춤정장'), '_blank');
+      showToast('네이버 지도에서 검색 중...');
+    }
+  });
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key==='Enter') doSearch(); });
+
+function toggleDetail(idx) {
+  const panel = document.getElementById('detail-'+idx);
+  const card = document.getElementById('card-'+idx);
+  const isOpen = panel.classList.contains('open');
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('open'));
+  document.querySelectorAll('.shop-card').forEach(c => c.classList.remove('active'));
+  if (!isOpen) { panel.classList.add('open'); card.classList.add('active'); }
+}
+
+function highlightShop(idx) {
+  document.querySelectorAll('.detail-panel').forEach(p => p.classList.remove('open'));
+  document.querySelectorAll('.shop-card').forEach(c => c.classList.remove('active'));
+  const card = document.getElementById('card-'+idx);
+  document.getElementById('detail-'+idx).classList.add('open');
+  card.classList.add('active');
+  card.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function filterRegion(btn, region) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (region !== '전체') showToast(region + ' 매장 필터링 중...');
+}
+
+function openInsta(tag) {
+  window.open('https://www.instagram.com/explore/tags/' + encodeURIComponent(tag), '_blank');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+window.addEventListener('load', () => {
+  const check = setInterval(() => {
+    if (typeof naver !== 'undefined' && naver.maps) { clearInterval(check); initMap(); }
+  }, 100);
+});
+</script>
+</body>
+</html>
